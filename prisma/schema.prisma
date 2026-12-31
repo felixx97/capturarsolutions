@@ -1,11 +1,12 @@
+// Schema configurado para produção na Hostinger com MySQL.
+// Para desenvolvimento local com SQLite, veja prisma/schema.sqlite.prisma.
+
 generator client {
   provider = "prisma-client-js"
 }
 
-// Desenvolvimento local com SQLite (zero configuração).
-// Para produção na Hostinger (MySQL), copie prisma/schema.mysql.prisma para este arquivo.
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -14,15 +15,15 @@ model Restaurant {
   slug              String   @unique
   name              String
   tagline           String   @default("")
-  description       String   @default("")
-  logoUrl           String?
-  heroImageUrl      String?
+  description       String   @default("") @db.Text
+  logoUrl           String?  @db.Text
+  heroImageUrl      String?  @db.Text
   colorBgDark       String   @default("#0B0B0B")
   colorAccent       String   @default("#7A1F16")
   colorSecondary    String   @default("#C17A47")
   colorLight        String   @default("#E8D8C7")
   active            Boolean  @default(true)
-  suspendedReason   String?
+  suspendedReason   String?  @db.Text
   serviceFeePercent Int      @default(0)
   showAddonImages   Boolean  @default(true)
   pixKey            String   @default("bertola.parrilla@capturarsolutions.com.br")
@@ -51,8 +52,8 @@ model User {
   name         String
   email        String      @unique
   passwordHash String
-  role         String      @default("KITCHEN") // MASTER | RESTAURANT_ADMIN | KITCHEN
-  authProvider String      @default("EMAIL")   // EMAIL | GOOGLE
+  role         String      @default("KITCHEN")
+  authProvider String      @default("EMAIL")
   active       Boolean     @default(true)
   restaurantId String?
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -66,7 +67,7 @@ model Category {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   name         String
   slug         String
-  description  String     @default("")
+  description  String     @default("") @db.Text
   sortOrder    Int        @default(0)
   active       Boolean    @default(true)
 
@@ -82,16 +83,16 @@ model MenuItem {
   categoryId    String
   category      Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   name          String
-  description   String     @default("")
+  description   String     @default("") @db.Text
   priceCents    Int
-  imageUrl      String?
+  imageUrl      String?    @db.Text
   featured      Boolean    @default(false)
   badge         String?
   available     Boolean    @default(true)
   prepTimeMin   Int        @default(18)
   askDoneness   Boolean    @default(false)
   sortOrder     Int        @default(0)
-  suggestedIds  String     @default("[]")
+  suggestedIds  String     @default("[]") @db.Text
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -118,9 +119,9 @@ model Addon {
   groupId      String
   group        AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
   name         String
-  description  String     @default("")
+  description  String     @default("") @db.Text
   priceCents   Int        @default(0)
-  imageUrl     String?
+  imageUrl     String?    @db.Text
   available    Boolean    @default(true)
   sortOrder    Int        @default(0)
 }
@@ -131,7 +132,7 @@ model Coupon {
   restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   code          String
   description   String     @default("")
-  discountType  String     @default("PERCENT") // PERCENT | FIXED
+  discountType  String     @default("PERCENT")
   discountValue Int
   minOrderCents Int        @default(0)
   active        Boolean    @default(true)
@@ -149,11 +150,11 @@ model Order {
   restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   tableNumber     String
   customerName    String?
-  customerNotes   String?
-  status          String     @default("NEW") // NEW | PREPARING | READY
-  paymentMethod   String     @default("PIX") // PIX | CASHIER_CASH | CASHIER_CARD
-  paymentStatus   String     @default("PENDING") // PENDING | PAID
-  pixPayload      String?
+  customerNotes   String?    @db.Text
+  status          String     @default("NEW")
+  paymentMethod   String     @default("PIX")
+  paymentStatus   String     @default("PENDING")
+  pixPayload      String?    @db.Text
   pixReceiptCode  String?
   subtotalCents   Int
   discountCents   Int        @default(0)
@@ -177,7 +178,7 @@ model OrderItem {
   unitPriceCents  Int
   quantity        Int       @default(1)
   doneness        String?
-  notes           String?
-  addonsJson      String    @default("[]")
+  notes           String?   @db.Text
+  addonsJson      String    @default("[]") @db.Text
   totalPriceCents Int
 }

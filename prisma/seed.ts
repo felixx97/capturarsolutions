@@ -4,18 +4,35 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  const onlyIfEmpty = process.argv.includes("--if-empty");
+
+  if (onlyIfEmpty) {
+    const [existingRestaurants, existingUsers] = await Promise.all([
+      prisma.restaurant.count(),
+      prisma.user.count(),
+    ]);
+    if (existingRestaurants > 0 || existingUsers > 0) {
+      console.log(
+        `Banco já inicializado (${existingRestaurants} restaurante(s), ${existingUsers} usuário(s)). Pulando seed inicial.`
+      );
+      return;
+    }
+  }
+
   console.log("Iniciando seed da Capturar Solutions + Bertola Parrilla...");
 
-  // Limpa dados anteriores para permitir re-seed limpo
-  await prisma.orderItem.deleteMany();
-  await prisma.order.deleteMany();
-  await prisma.addon.deleteMany();
-  await prisma.addonGroup.deleteMany();
-  await prisma.menuItem.deleteMany();
-  await prisma.category.deleteMany();
-  await prisma.coupon.deleteMany();
-  await prisma.user.deleteMany();
-  await prisma.restaurant.deleteMany();
+  // Limpa dados anteriores somente quando executado manualmente sem --if-empty
+  if (!onlyIfEmpty) {
+    await prisma.orderItem.deleteMany();
+    await prisma.order.deleteMany();
+    await prisma.addon.deleteMany();
+    await prisma.addonGroup.deleteMany();
+    await prisma.menuItem.deleteMany();
+    await prisma.category.deleteMany();
+    await prisma.coupon.deleteMany();
+    await prisma.user.deleteMany();
+    await prisma.restaurant.deleteMany();
+  }
 
   // 1. Restaurante Piloto: Bertola Parrilla (100% fiel ao Brand Book)
   const bertola = await prisma.restaurant.create({
