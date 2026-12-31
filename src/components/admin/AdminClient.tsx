@@ -1248,11 +1248,11 @@ export function AdminClient({
                   ).map((mesa) => (
                     <Link
                       key={mesa}
-                      href={`/${restaurant.slug}?mesa=${mesa}`}
+                      href={`/${restaurant.slug}/mesa/${mesa}`}
                       target="_blank"
                       className="rounded-xl border border-[#C17A47]/30 bg-[#0B0B0B] px-3 py-1.5 font-mono text-[11px] text-[#E8D8C7] hover:border-[#C17A47] hover:text-[#C17A47]"
                     >
-                      /{restaurant.slug}?mesa={mesa}
+                      /{restaurant.slug}/mesa/{mesa}
                     </Link>
                   ))}
                 </div>
