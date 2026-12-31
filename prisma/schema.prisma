@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Desenvolvimento local com SQLite (zero configuração).
+// Para produção na Hostinger (MySQL), copie prisma/schema.mysql.prisma para este arquivo.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Restaurant {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  tagline           String   @default("")
+  description       String   @default("")
+  logoUrl           String?
+  heroImageUrl      String?
+  colorBgDark       String   @default("#0B0B0B")
+  colorAccent       String   @default("#7A1F16")
+  colorSecondary    String   @default("#C17A47")
+  colorLight        String   @default("#E8D8C7")
+  active            Boolean  @default(true)
+  suspendedReason   String?
+  serviceFeePercent Int      @default(0)
+  showAddonImages   Boolean  @default(true)
+  pixKey            String   @default("bertola.parrilla@capturarsolutions.com.br")
+  pixReceiverName   String   @default("BERTOLA PARRILLA")
+  pixCity           String   @default("FORTALEZA")
+  openingHours      String   @default("Seg a Dom • 11h30 às 23h")
+  executiveHours    String   @default("Almoço executivo: Seg a Sex, 11h30 às 15h")
+  address           String   @default("Av. Gastronômica, 420")
+  phone             String   @default("(85) 99999-0000")
+  tableCount        Int      @default(24)
+  posIntegration    String   @default("NONE")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  users       User[]
+  categories  Category[]
+  menuItems   MenuItem[]
+  addonGroups AddonGroup[]
+  addons      Addon[]
+  coupons     Coupon[]
+  orders      Order[]
+}
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         String      @default("KITCHEN") // MASTER | RESTAURANT_ADMIN | KITCHEN
+  authProvider String      @default("EMAIL")   // EMAIL | GOOGLE
+  active       Boolean     @default(true)
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  slug         String
+  description  String     @default("")
+  sortOrder    Int        @default(0)
+  active       Boolean    @default(true)
+
+  items MenuItem[]
+
+  @@unique([restaurantId, slug])
+}
+
+model MenuItem {
+  id            String     @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name          String
+  description   String     @default("")
+  priceCents    Int
+  imageUrl      String?
+  featured      Boolean    @default(false)
+  badge         String?
+  available     Boolean    @default(true)
+  prepTimeMin   Int        @default(18)
+  askDoneness   Boolean    @default(false)
+  sortOrder     Int        @default(0)
+  suggestedIds  String     @default("[]")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model AddonGroup {
+  id                  String     @id @default(cuid())
+  restaurantId        String
+  restaurant          Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name                String
+  minSelect           Int        @default(0)
+  maxSelect           Int        @default(4)
+  appliesToCategories String     @default("*")
+  sortOrder           Int        @default(0)
+
+  addons Addon[]
+}
+
+model Addon {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  groupId      String
+  group        AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name         String
+  description  String     @default("")
+  priceCents   Int        @default(0)
+  imageUrl     String?
+  available    Boolean    @default(true)
+  sortOrder    Int        @default(0)
+}
+
+model Coupon {
+  id            String     @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  code          String
+  description   String     @default("")
+  discountType  String     @default("PERCENT") // PERCENT | FIXED
+  discountValue Int
+  minOrderCents Int        @default(0)
+  active        Boolean    @default(true)
+  usageCount    Int        @default(0)
+  maxUses       Int?
+  createdAt     DateTime   @default(now())
+
+  @@unique([restaurantId, code])
+}
+
+model Order {
+  id              String     @id @default(cuid())
+  orderNumber     Int
+  restaurantId    String
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableNumber     String
+  customerName    String?
+  customerNotes   String?
+  status          String     @default("NEW") // NEW | PREPARING | READY
+  paymentMethod   String     @default("PIX") // PIX | CASHIER_CASH | CASHIER_CARD
+  paymentStatus   String     @default("PENDING") // PENDING | PAID
+  pixPayload      String?
+  pixReceiptCode  String?
+  subtotalCents   Int
+  discountCents   Int        @default(0)
+  serviceFeeCents Int        @default(0)
+  totalCents      Int
+  couponCode      String?
+  printedAt       DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  items OrderItem[]
+}
+
+model OrderItem {
+  id              String    @id @default(cuid())
+  orderId         String
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId      String?
+  menuItem        MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  nameSnapshot    String
+  unitPriceCents  Int
+  quantity        Int       @default(1)
+  doneness        String?
+  notes           String?
+  addonsJson      String    @default("[]")
+  totalPriceCents Int
+}
